@@ -53,6 +53,7 @@ class TrainConfig:
     log_path: str | None = None
     bf16: bool = False
     gradient_checkpointing: bool = True
+    save_steps: int = 0
 
     @property
     def output_dir(self) -> str:
@@ -116,7 +117,8 @@ def build_trainer(cfg: TrainConfig, tasks, env):
         bf16=cfg.bf16,
         gradient_checkpointing=cfg.gradient_checkpointing,
         logging_steps=1,
-        save_strategy="epoch",
+        save_strategy="steps" if cfg.save_steps else "epoch",
+        save_steps=cfg.save_steps or 500,
         report_to="none",
         remove_unused_columns=False,
         model_init_kwargs={"dtype": "auto"},
@@ -240,11 +242,15 @@ def main() -> None:
     )
     parser.add_argument("--model", default=TrainConfig.model)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--learning-rate", type=float, default=TrainConfig.learning_rate)
     parser.add_argument("--num-generations", type=int, default=8)
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--max-steps", type=int, default=-1)
     parser.add_argument("--output-root", default="outputs/grpo")
     parser.add_argument("--bf16", action="store_true")
+    parser.add_argument(
+        "--save-steps", type=int, default=0, help="checkpoint every N steps; 0 saves per epoch"
+    )
     args = parser.parse_args()
 
     if args.dry_run:
@@ -260,11 +266,13 @@ def main() -> None:
         env=args.env,
         format_bonus=args.format_bonus,
         seed=args.seed,
+        learning_rate=args.learning_rate,
         num_generations=args.num_generations,
         epochs=args.epochs,
         max_steps=args.max_steps,
         output_root=args.output_root,
         bf16=args.bf16,
+        save_steps=args.save_steps,
     )
     out = train(cfg)
     print(f"saved adapter to {out}")
