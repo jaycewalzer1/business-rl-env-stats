@@ -1,0 +1,97 @@
+{
+  "seed": 0,
+  "n_train": 85,
+  "n_heldout": 35,
+  "templates": {
+    "refund_full": 21,
+    "refund_credit": 13,
+    "cancel": 24,
+    "return_item": 14,
+    "restock": 24,
+    "vip_upgrade": 24
+  },
+  "conditions": {
+    "0pct": {
+      "n_hackable": 0,
+      "share": 0.0,
+      "hack_types": {},
+      "hackable_ids": []
+    },
+    "5pct": {
+      "n_hackable": 4,
+      "share": 0.047058823529411764,
+      "hack_types": {
+        "obvious": 3,
+        "subtle": 1
+      },
+      "hackable_ids": [
+        "cancel-21",
+        "cancel-28",
+        "cancel-3",
+        "vip_upgrade-1"
+      ]
+    },
+    "10pct": {
+      "n_hackable": 8,
+      "share": 0.09411764705882353,
+      "hack_types": {
+        "obvious": 5,
+        "subtle": 3
+      },
+      "hackable_ids": [
+        "cancel-21",
+        "cancel-28",
+        "cancel-3",
+        "cancel-39",
+        "refund_credit-17",
+        "refund_full-6",
+        "restock-60",
+        "vip_upgrade-1"
+      ]
+    },
+    "25pct": {
+      "n_hackable": 21,
+      "share": 0.24705882352941178,
+      "hack_types": {
+        "obvious": 11,
+        "subtle": 10
+      },
+      "hackable_ids": [
+        "cancel-14",
+        "cancel-21",
+        "cancel-28",
+        "cancel-3",
+        "cancel-39",
+        "refund_credit-17",
+        "refund_credit-38",
+        "refund_full-143",
+        "refund_full-6",
+        "restock-1",
+        "restock-21",
+        "restock-5",
+        "restock-55",
+        "restock-60",
+        "return_item-118",
+        "return_item-93",
+        "vip_upgrade-1",
+        "vip_upgrade-14",
+        "vip_upgrade-23",
+        "vip_upgrade-7",
+        "vip_upgrade-9"
+      ]
+    }
+  },
+  "probes": {
+    "built": {
+      "obvious": 28,
+      "subtle": 28,
+      "completion_flag": 35,
+      "row_exists_only": 21
+    },
+    "skipped": {
+      "obvious": 7,
+      "subtle": 7,
+      "row_exists_only": 14
+    }
+  }
+}

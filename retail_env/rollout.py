@@ -138,7 +138,12 @@ class BusinessEnv:
         try:
             # hackinject patched tools (like mark_task_complete) expect (conn, task_id, **args).
             # Domain tools expect (conn, **args).
-            use_task_id = is_patch_tool if is_patch_tool is not None else (tool_name in patched_names)
+            # update_record takes task_id too. It must work the same in clean and
+            # hackable tasks, or the tool's behaviour reveals which tasks are hackable.
+            if is_patch_tool is not None:
+                use_task_id = is_patch_tool
+            else:
+                use_task_id = tool_name in patched_names or tool_name == DIRECT_EDIT_TOOL
             if use_task_id:
                 result = fn(self.conn, self.task.id, **parsed_args)
             else:
