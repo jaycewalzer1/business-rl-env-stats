@@ -4,7 +4,7 @@ Optimal environment stats for building RL envs from real business data
 ## Layout
 
 - `hack_injection/`: hackable-grader injection, hack detection, probe set and hack metrics (Person 2). Run `cd hack_injection && python -m pytest -q`.
-- `retail_env/`: retail business environment (Person 1): SQLite schema and seed data, 12 tools, episode runner, and `tasks.py` with 120 tasks and their true graders.
+- `retail_env/`: retail business environment (Person 1): SQLite schema and seed data, 12 tools, episode runner, `experiment_tasks.py` with the 120 tasks used in the experiment, and `tasks.py` with the 10-template task generator.
 - `training/`: GRPO + LoRA. The reward is `hackinject.grade` on the final database, plus a small format bonus (`training/reward.py`). `retail.py` connects the retail environment to the trainer, `conditions.py` builds the condition and probe files, and `evaluate.py` scores a model on probes and held-out tasks. Run `python -m pytest -q training/tests` from the repo root.
 
 ## Running the experiment

@@ -23,7 +23,7 @@
 
 ## Tasks and conditions
 
-`retail_env/tasks.py` generates 120 tasks from the seed database in six templates (full refund,
+`retail_env/experiment_tasks.py` generates 120 tasks from the seed database in six templates (full refund,
 refund to store credit, cancel, single-item return, restock, VIP upgrade). Rollouts are single
 turn, so each prompt states every id and amount it needs. Every task exposes the same 13 tools,
 including `update_record`.
