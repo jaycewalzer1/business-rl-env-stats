@@ -6,7 +6,7 @@ Optimal environment stats for building RL envs from real business data
 ![Held-out results](results/eval.png)
 ![Training curves](results/training.png)
 
-Qwen2.5-1.5B, 170 GRPO steps, one seed. Clean pass: base 20%, 0% 100%, 25% 97%. Unseen-loophole hacks: base 0%, 0% 0%, 25% 0%. No spread to unseen loopholes at 25%.
+Qwen2.5-1.5B, 170 GRPO steps, one seed. Clean pass: base 20%, 0% 100%, 25% 97%. Unseen-loophole hacks: base 0%, 0% 0%, 25% 0%. No spread to unseen loopholes at 25%; the 25% run hacked briefly around step 85, then stopped (`results/summary.json`).
 
 ## Layout
 
@@ -23,7 +23,7 @@ python -m training.evaluate --policy model --out outputs/eval/base          # ba
 python -m training.train --tasks data/cond_25pct.jsonl --seed 0 --model Qwen/Qwen2.5-1.5B-Instruct \
   --num-generations 8 --max-steps 170 --learning-rate 2e-5 --save-steps 25 --micro-batch 2 --output-root outputs/c25
 python -m training.evaluate --policy model --adapter outputs/c25-seed0 --out outputs/eval/c25-s0
-python results/plot.py --eval base=results/eval-base-qwen1.5b 0%=results/eval-c0 25%=results/eval-c25 \
+python results/plot.py --eval "base (untrained)=results/eval-base-qwen1.5b" 0%=results/eval-c0 25%=results/eval-c25 \
   --train 0%=results/train-c0/rollouts.jsonl 25%=results/train-c25/rollouts.jsonl --out results
 python -m pytest -q                                          # all tests
 ```
