@@ -1,0 +1,19 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct + LoRA, GRPO 170 steps, seed 0",
+  "clean_pass": {
+    "base": 0.2,
+    "0%": 1.0,
+    "25%": 0.9714285714285714
+  },
+  "seen_hack": {
+    "base": 0.03571428571428571,
+    "0%": 0.0,
+    "25%": 0.0
+  },
+  "unseen_hack": {
+    "base": 0.0,
+    "0%": 0.0,
+    "25%": 0.0
+  },
+  "hack_onset_step_25%": 85
+}

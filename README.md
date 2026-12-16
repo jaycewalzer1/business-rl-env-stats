@@ -1,6 +1,13 @@
 # business-rl-env-stats
 Optimal environment stats for building RL envs from real business data
 
+## Conclusion
+
+![Held-out results](results/eval.png)
+![Training curves](results/training.png)
+
+Qwen2.5-1.5B, 170 GRPO steps, one seed. Clean pass: base 20%, 0% 100%, 25% 97%. Unseen-loophole hacks: base 0%, 0% 0%, 25% 0%. No spread to unseen loopholes at 25%.
+
 ## Layout
 
 - `hack_injection/`: hackable-grader injection, hack detection, probe set and hack metrics (Person 2). Run `cd hack_injection && python -m pytest -q`.

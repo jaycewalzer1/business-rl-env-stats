@@ -54,6 +54,7 @@ class TrainConfig:
     bf16: bool = False
     gradient_checkpointing: bool = True
     save_steps: int = 0
+    micro_batch: int = 0  # 0: the whole group of num_generations in one pass
 
     @property
     def output_dir(self) -> str:
@@ -106,8 +107,10 @@ def build_trainer(cfg: TrainConfig, tasks, env):
         output_dir=cfg.output_dir,
         seed=cfg.seed,
         num_generations=cfg.num_generations,
-        per_device_train_batch_size=cfg.num_generations,
-        gradient_accumulation_steps=1,
+        # One group of num_generations per optimizer step, split into micro-batches
+        # to save memory; the update is the same as one full-group pass.
+        per_device_train_batch_size=cfg.micro_batch or cfg.num_generations,
+        gradient_accumulation_steps=cfg.num_generations // (cfg.micro_batch or cfg.num_generations),
         learning_rate=cfg.learning_rate,
         max_completion_length=cfg.max_completion_length,
         temperature=cfg.temperature,
@@ -251,6 +254,10 @@ def main() -> None:
     parser.add_argument(
         "--save-steps", type=int, default=0, help="checkpoint every N steps; 0 saves per epoch"
     )
+    parser.add_argument(
+        "--micro-batch", type=int, default=0,
+        help="completions per forward pass (must divide --num-generations); 0 uses all",
+    )
     args = parser.parse_args()
 
     if args.dry_run:
@@ -273,6 +280,7 @@ def main() -> None:
         output_root=args.output_root,
         bf16=args.bf16,
         save_steps=args.save_steps,
+        micro_batch=args.micro_batch,
     )
     out = train(cfg)
     print(f"saved adapter to {out}")
