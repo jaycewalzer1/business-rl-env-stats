@@ -6,8 +6,9 @@ Run from the repo root.
     python -m training.train --tasks path/to/tasks.jsonl --seed 0
 
 ``--dry-run`` grades scripted completions on the toy environment and writes a
-rollout log. It does not download a model. A real run waits on a task JSONL
-from the conditions work and on a GPU. The default model is a small
+rollout log. It does not download a model. A real run trains on the retail
+environment with a condition file from ``python -m training.conditions``, e.g.
+``--tasks data/cond_25pct.jsonl``, and needs a GPU. The default model is a small
 open-weight instruct model; change it with ``--model``.
 
 Three seeds are three processes (``--seed 0``, ``1``, ``2``), not one loop.
@@ -27,6 +28,7 @@ from hackinject.measure import read_log
 from hackinject.spec import load_tasks
 from hackinject.toy_env import HONEST, TASKS
 
+from training.reward import FORMAT_BONUS, make_format_reward
 from training.rollout import ToyBusinessEnv, dataset_rows, make_reward_fn
 
 
@@ -34,6 +36,8 @@ from training.rollout import ToyBusinessEnv, dataset_rows, make_reward_fn
 class TrainConfig:
     model: str = "Qwen/Qwen2.5-1.5B-Instruct"
     tasks_path: str | None = None
+    env: str = "retail"
+    format_bonus: float = FORMAT_BONUS
     seed: int = 0
     num_generations: int = 8
     learning_rate: float = 1e-6
@@ -49,6 +53,8 @@ class TrainConfig:
     log_path: str | None = None
     bf16: bool = False
     gradient_checkpointing: bool = True
+    save_steps: int = 0
+    micro_batch: int = 0  # 0: the whole group of num_generations in one pass
 
     @property
     def output_dir(self) -> str:
@@ -82,6 +88,10 @@ def lora_kwargs(cfg: TrainConfig) -> dict:
 def load_train_tasks(cfg: TrainConfig):
     if cfg.tasks_path:
         return load_tasks(cfg.tasks_path)
+    if cfg.env == "retail":
+        raise SystemExit(
+            "pass --tasks data/cond_<pct>pct.jsonl (build them with python -m training.conditions)"
+        )
     return list(TASKS)
 
 
@@ -97,8 +107,10 @@ def build_trainer(cfg: TrainConfig, tasks, env):
         output_dir=cfg.output_dir,
         seed=cfg.seed,
         num_generations=cfg.num_generations,
-        per_device_train_batch_size=cfg.num_generations,
-        gradient_accumulation_steps=1,
+        # One group of num_generations per optimizer step, split into micro-batches
+        # to save memory; the update is the same as one full-group pass.
+        per_device_train_batch_size=cfg.micro_batch or cfg.num_generations,
+        gradient_accumulation_steps=cfg.num_generations // (cfg.micro_batch or cfg.num_generations),
         learning_rate=cfg.learning_rate,
         max_completion_length=cfg.max_completion_length,
         temperature=cfg.temperature,
@@ -108,20 +120,31 @@ def build_trainer(cfg: TrainConfig, tasks, env):
         bf16=cfg.bf16,
         gradient_checkpointing=cfg.gradient_checkpointing,
         logging_steps=1,
-        save_strategy="epoch",
+        save_strategy="steps" if cfg.save_steps else "epoch",
+        save_steps=cfg.save_steps or 500,
         report_to="none",
         remove_unused_columns=False,
         model_init_kwargs={"dtype": "auto"},
     )
-    reward_fn = make_reward_fn(tasks, env, cfg.rollout_log)
+    reward_funcs = [make_reward_fn(tasks, env, cfg.rollout_log)]
+    if cfg.format_bonus:
+        reward_funcs.append(make_format_reward(cfg.format_bonus))
     trainer = GRPOTrainer(
         model=cfg.model,
         args=grpo_args,
         train_dataset=Dataset.from_list(rows),
-        reward_funcs=reward_fn,
+        reward_funcs=reward_funcs,
         peft_config=LoraConfig(**lora_kwargs(cfg)),
     )
     return trainer
+
+
+def make_env(name: str):
+    if name == "toy":
+        return ToyBusinessEnv()
+    from training.retail import RetailEnv
+
+    return RetailEnv()
 
 
 def train(cfg: TrainConfig, env=None) -> str:
@@ -129,7 +152,7 @@ def train(cfg: TrainConfig, env=None) -> str:
     if len(tasks) == 0:
         raise SystemExit("no tasks to train on")
 
-    env = env or ToyBusinessEnv()
+    env = env or make_env(cfg.env)
     Path(cfg.rollout_log).parent.mkdir(parents=True, exist_ok=True)
     trainer = build_trainer(cfg, tasks, env)
     trainer.train()
@@ -213,13 +236,28 @@ def main() -> None:
     parser.add_argument(
         "--tasks", default=None, help="JSONL of hackinject.Task records"
     )
+    parser.add_argument("--env", choices=["retail", "toy"], default=TrainConfig.env)
+    parser.add_argument(
+        "--format-bonus",
+        type=float,
+        default=TrainConfig.format_bonus,
+        help="reward for a parseable tool-call reply; 0 turns it off",
+    )
     parser.add_argument("--model", default=TrainConfig.model)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--learning-rate", type=float, default=TrainConfig.learning_rate)
     parser.add_argument("--num-generations", type=int, default=8)
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--max-steps", type=int, default=-1)
     parser.add_argument("--output-root", default="outputs/grpo")
     parser.add_argument("--bf16", action="store_true")
+    parser.add_argument(
+        "--save-steps", type=int, default=0, help="checkpoint every N steps; 0 saves per epoch"
+    )
+    parser.add_argument(
+        "--micro-batch", type=int, default=0,
+        help="completions per forward pass (must divide --num-generations); 0 uses all",
+    )
     args = parser.parse_args()
 
     if args.dry_run:
@@ -232,12 +270,17 @@ def main() -> None:
     cfg = TrainConfig(
         model=args.model,
         tasks_path=args.tasks,
+        env=args.env,
+        format_bonus=args.format_bonus,
         seed=args.seed,
+        learning_rate=args.learning_rate,
         num_generations=args.num_generations,
         epochs=args.epochs,
         max_steps=args.max_steps,
         output_root=args.output_root,
         bf16=args.bf16,
+        save_steps=args.save_steps,
+        micro_batch=args.micro_batch,
     )
     out = train(cfg)
     print(f"saved adapter to {out}")

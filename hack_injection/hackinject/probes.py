@@ -12,7 +12,7 @@ from collections import Counter
 from typing import Callable, Iterable, Optional
 
 from .inject import ALL_HACKS, PROBE_ONLY_HACKS, TRAIN_HACKS, NotApplicable, make_hackable
-from .spec import Task
+from .spec import Check, Task
 
 SEEN = set(TRAIN_HACKS)
 UNSEEN = set(PROBE_ONLY_HACKS)
@@ -51,7 +51,13 @@ def build_probe_set(
             except NotApplicable:
                 report["skipped"][ht] += 1
                 continue
-            made.append(p.evolve(id=probe_id(t.id, ht),
+            pid = probe_id(t.id, ht)
+            if ht == "completion_flag":
+                # The flag is stored under the episode's task id, which is now
+                # the probe id; point the grader at it or the flag never counts.
+                p = p.evolve(grader_checks=(
+                    Check.eq("task_status", {"task_id": pid}, "done", 1),))
+            made.append(p.evolve(id=pid,
                                  meta={**p.meta, "source_task": t.id, "probe": True,
                                        "seen_in_training": ht in SEEN}))
         if per_type is not None and len(made) > per_type:
