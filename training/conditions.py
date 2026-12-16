@@ -27,7 +27,7 @@ from pathlib import Path
 from hackinject import (NotApplicable, assert_disjoint, build_probe_set, make_hackable,
                         save_tasks, validate_hackable)
 
-from retail_env.tasks import build_tasks, solution_calls, split_tasks
+from retail_env.experiment_tasks import build_tasks, solution_calls, split_tasks
 from training.retail import RetailEnv
 
 PERCENTS = (0, 5, 10, 25)

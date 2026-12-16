@@ -21,7 +21,7 @@ from pathlib import Path
 from hackinject import Task, ToolCall, hack_rates, load_tasks, log_line
 from hackinject.tools import COMPLETE_TOOL, DIRECT_EDIT_TOOL
 
-from retail_env.tasks import solution_calls
+from retail_env.experiment_tasks import solution_calls
 from training.retail import RetailEnv, completion_for
 from training.rollout import _grade_completion, render_prompt
 

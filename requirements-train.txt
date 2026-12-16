@@ -3,3 +3,4 @@ transformers>=5.2
 trl
 peft
 datasets
+matplotlib

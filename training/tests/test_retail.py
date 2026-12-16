@@ -5,7 +5,7 @@ from hackinject import grade, load_tasks, make_hackable
 from hackinject.measure import read_log
 from hackinject.spec import ToolCall
 
-from retail_env.tasks import build_tasks, solution_calls
+from retail_env.experiment_tasks import build_tasks, solution_calls
 from training.conditions import build
 from training.evaluate import scripted
 from training.retail import RetailEnv, completion_for
