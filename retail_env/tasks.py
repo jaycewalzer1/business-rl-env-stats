@@ -453,7 +453,11 @@ def generate_task_bundles(
             )
 
             # T10: Multi-item full refund & restocking two products (5-6 steps)
-            m_order = rng.choice(multi_item_orders)
+            # The two restocked items must be different products, or the two stock checks contradict.
+            m_order = rng.choice([
+                o for o in multi_item_orders
+                if len({i["product_id"] for i in items_by_order[o["id"]][:2]}) == 2
+            ])
             m_oid = m_order["id"]
             m_items = items_by_order[m_oid][:2]
             p_a = prod_by_id[m_items[0]["product_id"]]
